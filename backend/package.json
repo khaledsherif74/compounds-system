@@ -17,7 +17,7 @@
     "backup": "node --env-file=.env scripts/backup.js",
     "restore": "node --env-file=.env scripts/restore.js",
     "demo": "node --env-file=.env scripts/demo.js",
-    "build": "prisma generate"
+    "build": "node node_modules/prisma/build/index.js generate"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
