@@ -1,0 +1,13 @@
+node_modules/
+.env
+dist/
+*.log
+prisma/seed.js
+# local file storage (STORAGE_DRIVER=local)
+uploads/
+
+# our own backups (BACKUP_DIR): they hold every table, never commit them
+backups/
+
+# zipped dependencies for manual upload
+*.zip

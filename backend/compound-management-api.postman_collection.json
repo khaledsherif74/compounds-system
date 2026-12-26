@@ -1,0 +1,413 @@
+{
+  "info": {
+    "name": "Compound Management API",
+    "description": "Vehicles, owners, gates, access logs, audit logs, ANPR - updated endpoints (SUB_ADMIN role, vehicle status, gate direction array, real logout, audit logs).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "userId", "value": "" },
+    { "key": "vehicleId", "value": "" },
+    { "key": "gateId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) pm.collectionVariables.set('token', res.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"admin\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Me",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Update Password",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"oldPass123\",\n  \"newPassword\": \"newPass123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.collectionVariables.set('token', '');"] }
+            }
+          ],
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Create User - Owner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Ahmed\",\n  \"lastName\": \"Ali\",\n  \"username\": \"ahmed.ali\",\n  \"phone\": \"01012345678\",\n  \"email\": \"ahmed@example.com\",\n  \"password\": \"password123\",\n  \"role\": \"OWNER\",\n  \"unitCode\": \"B12-304\",\n  \"maxVehicles\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Create User - Sub Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Sara\",\n  \"lastName\": \"Mostafa\",\n  \"username\": \"sara.m\",\n  \"phone\": \"01098765432\",\n  \"email\": \"sara@example.com\",\n  \"password\": \"password123\",\n  \"role\": \"SUB_ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/users?role=OWNER&page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"],
+              "query": [
+                { "key": "role", "value": "OWNER" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User By Id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/{{userId}}" }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Ahmed Updated\",\n  \"maxVehicles\": 3,\n  \"unitCode\": \"B12-305\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Disable/Enable User",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/{{userId}}/disable",
+            "body": { "mode": "raw", "raw": "{\n  \"isActive\": false\n}" }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/users/{{userId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Vehicles",
+      "item": [
+        {
+          "name": "Create Vehicle - Owner",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleType\": \"OWNER\",\n  \"plateLetters\": \"ا ب ج\",\n  \"plateNumbers\": \"1234\",\n  \"brand\": \"Toyota\",\n  \"color\": \"White\",\n  \"licenseImage\": \"\",\n  \"ownerId\": \"{{userId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Vehicle - Employee",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/vehicles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleType\": \"EMPLOYEE\",\n  \"plateLetters\": \"د هـ و\",\n  \"plateNumbers\": \"5678\",\n  \"brand\": \"Hyundai\",\n  \"color\": \"Grey\",\n  \"employeeName\": \"Mohamed Kamal\",\n  \"employeePhone\": \"01055566677\",\n  \"employeeType\": \"Driver\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Vehicles",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/vehicles?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["vehicles"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Vehicles Count",
+          "request": { "method": "GET", "url": "{{baseUrl}}/vehicles/count" }
+        },
+        {
+          "name": "Get Vehicle By Id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/vehicles/{{vehicleId}}" }
+        },
+        {
+          "name": "Update Vehicle",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/vehicles/{{vehicleId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brand\": \"Kia\",\n  \"color\": \"Black\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Set Vehicle Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/vehicles/{{vehicleId}}/status",
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"APPROVED\"\n}" }
+          }
+        },
+        {
+          "name": "Delete Vehicle",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/vehicles/{{vehicleId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Gates",
+      "item": [
+        {
+          "name": "Create Gate - Both Directions",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/gates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gateName\": \"Main Gate\",\n  \"gateCode\": \"G1\",\n  \"direction\": [\"In\", \"Out\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Gate - Entry Only",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/gates",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gateName\": \"Staff Entry\",\n  \"gateCode\": \"G2\",\n  \"direction\": [\"In\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Gates",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/gates?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["gates"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Gate By Id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/gates/{{gateId}}" }
+        },
+        {
+          "name": "Update Gate (any field)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/gates/{{gateId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gateName\": \"Main Gate Renamed\",\n  \"direction\": [\"Out\"],\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Disable/Enable Gate",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/gates/{{gateId}}/disable",
+            "body": { "mode": "raw", "raw": "{\n  \"isActive\": false\n}" }
+          }
+        },
+        {
+          "name": "Delete Gate",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/gates/{{gateId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Access Logs",
+      "item": [
+        {
+          "name": "Create Access Log",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/access-logs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": \"{{vehicleId}}\",\n  \"plateNumber\": \"1234\",\n  \"action\": \"ENTRY\",\n  \"direction\": \"GATE_IN\",\n  \"reason\": null,\n  \"confidence\": 0.95,\n  \"color\": \"White\",\n  \"imagePath\": \"\",\n  \"gate\": \"G1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Access Logs (staff)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/access-logs?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["access-logs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "action", "value": "ENTRY", "disabled": true },
+                { "key": "direction", "value": "GATE_IN", "disabled": true },
+                { "key": "vehicleId", "value": "", "disabled": true },
+                { "key": "gateId", "value": "", "disabled": true },
+                { "key": "from", "value": "", "disabled": true },
+                { "key": "to", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get My Access Logs (owner)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/access-logs/my?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["access-logs", "my"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ANPR",
+      "item": [
+        {
+          "name": "Detect Plate",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/anpr/detections",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plate\": \"ا ب ج 1234\",\n  \"confidence\": 0.92,\n  \"gate\": \"G1\",\n  \"direction\": \"entry\",\n  \"color\": \"White\",\n  \"imagePath\": \"\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shelly",
+      "item": [
+        {
+          "name": "Turn On",
+          "request": { "method": "POST", "url": "{{baseUrl}}/shelly/turn-on" }
+        },
+        {
+          "name": "Turn Off",
+          "request": { "method": "POST", "url": "{{baseUrl}}/shelly/turn-off" }
+        },
+        {
+          "name": "Turn On For Five Seconds",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/shelly/turn-on-for-five-seconds"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit Logs",
+      "item": [
+        {
+          "name": "Get Audit Logs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/audit-logs?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["audit-logs"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "userId", "value": "", "disabled": true },
+                { "key": "action", "value": "", "disabled": true },
+                { "key": "entity", "value": "", "disabled": true },
+                { "key": "from", "value": "", "disabled": true },
+                { "key": "to", "value": "", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+const express = require('express');
+
+const authRoutes = require('./auth.routes');
+const userRoutes = require('./user.routes');
+const vehicleRoutes = require('./vehicle.routes');
+const accessLogRoutes = require('./accessLog.routes');
+const gateRoutes = require('./gate.routes');
+const anprRoutes = require('./anpr.routes');
+const shellyRoutes = require('./shelly.routes');
+const auditLogRoutes = require('./auditLog.routes');
+const siteRoutes = require('./site.routes');
+const teamRoutes = require('./team.routes');
+const deviceRoutes = require('./device.routes');
+const machineRoutes = require('./machine.routes');
+const unitRoutes = require('./unit.routes');
+const tenancyRoutes = require('./tenancy.routes');
+const visitorRoutes = require('./visitor.routes');
+const roleRoutes = require('./role.routes');
+const settingsRoutes = require('./settings.routes');
+const importRoutes = require('./import.routes');
+const reportRoutes = require('./report.routes');
+const dashboardRoutes = require('./dashboard.routes');
+const systemRoutes = require('./system.routes');
+const gateDeskRoutes = require('./gateDesk.routes');
+const ownerRequestRoutes = require('./ownerRequest.routes');
+const ownerSignupRoutes = require('./ownerSignup.routes');
+const householdRoutes = require('./household.routes');
+const appIdRoutes = require('./appId.routes');
+const fileRoutes = require('./file.routes');
+const notificationRoutes = require('./notification.routes');
+const newsRoutes = require('./news.routes');
+const lightRoutes = require('./light.routes');
+const maintenanceRoutes = require('./maintenance.routes');
+const { router: cronRoutes } = require('./cron.routes');
+
+const router = express.Router();
+
+router.get('/health', (req, res) => {
+  res.status(200).json({ success: true, message: 'API v1 is up' });
+});
+
+router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
+router.use('/vehicles', vehicleRoutes);
+router.use('/access-logs', accessLogRoutes);
+router.use('/gates', gateRoutes);
+router.use('/anpr', anprRoutes);
+router.use('/shelly', shellyRoutes);
+router.use('/audit-logs', auditLogRoutes);
+router.use('/sites', siteRoutes);
+router.use('/team', teamRoutes);
+router.use('/devices', deviceRoutes);
+router.use('/machines', machineRoutes);
+router.use('/units', unitRoutes);
+router.use('/tenancies', tenancyRoutes);
+router.use('/visitor-passes', visitorRoutes);
+router.use('/roles', roleRoutes);
+router.use('/settings', settingsRoutes);
+router.use('/imports', importRoutes);
+router.use('/reports', reportRoutes);
+router.use('/dashboard', dashboardRoutes);
+router.use('/system', systemRoutes);
+router.use('/gate-desk', gateDeskRoutes);
+router.use('/lights', lightRoutes);
+router.use('/maintenance', maintenanceRoutes);
+router.use('/requests', ownerRequestRoutes);
+router.use('/owner-signups', ownerSignupRoutes);
+router.use('/household', householdRoutes);
+router.use('/app-id', appIdRoutes);
+router.use('/files', fileRoutes);
+router.use('/notifications', notificationRoutes);
+router.use('/news', newsRoutes);
+router.use('/cron', cronRoutes);
+
+module.exports = router;

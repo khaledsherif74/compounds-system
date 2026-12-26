@@ -1,0 +1,141 @@
+export const VEHICLE_TYPES = Object.freeze({ OWNER: 'OWNER', EMPLOYEE: 'EMPLOYEE' });
+export const VEHICLE_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+});
+export const LOG_ACTIONS = Object.freeze({ ENTRY: 'ENTRY', EXIT: 'EXIT', DENIED: 'DENIED' });
+export const LOG_DIRECTIONS = Object.freeze({ GATE_IN: 'GATE_IN', GATE_OUT: 'GATE_OUT' });
+export const GATE_DIRECTIONS = Object.freeze({ IN: 'In', OUT: 'Out' });
+export const GATE_DIRECTION_LIST = Object.freeze([GATE_DIRECTIONS.IN, GATE_DIRECTIONS.OUT]);
+
+export const DEFAULT_MAX_VEHICLES = 2;
+
+export const REQUEST_STATUS = Object.freeze({
+  IDLE: 'idle',
+  LOADING: 'loading',
+  SUCCEEDED: 'succeeded',
+  FAILED: 'failed',
+});
+
+export const DEFAULT_PAGE_SIZE = 20;
+
+export const AUDIT_ACTIONS = Object.freeze([
+  'LOGIN',
+  'LOGIN_FAILED',
+  'LOGOUT',
+  'USER_CREATE',
+  'USER_UPDATE',
+  'USER_ENABLE',
+  'USER_DISABLE',
+  'USER_DELETE',
+  'PASSWORD_RECOVERY_EMAIL_SENT',
+  'PASSWORD_RECOVERY_EMAIL_FAILED',
+  'PASSWORD_RESET',
+  'VEHICLE_CREATE',
+  'VEHICLE_UPDATE',
+  'VEHICLE_STATUS_CHANGE',
+  'VEHICLE_DELETE',
+  'GATE_CREATE',
+  'GATE_UPDATE',
+  'GATE_CHANGE_STATUS',
+  'GATE_DELETE',
+  'GATE_TOGGLED',
+  'CAMERA_TOGGLED',
+  'VISITOR_PASS_CREATED',
+  'ROLE_RIGHTS_CHANGED',
+  'ROLE_RIGHTS_RESET',
+  'SETTINGS_CHANGED',
+  'LIST_CHANGED',
+  'LIST_MERGED',
+  'IMPORT_DONE',
+  'IMPORT_UNDONE',
+  'CUSTOM_ROLE_CREATED',
+  'CUSTOM_ROLE_DELETED',
+  'ERROR_RESOLVED',
+  'GATE_CAR_APPROVED',
+  'GATE_CAR_DENIED',
+  'GATE_OPENED_BY_HAND',
+  'PLATE_BANNED',
+  'PLATE_UNBANNED',
+  'UNIT_LIMITS_CHANGED',
+  'UNIT_SERVICES_PAUSED',
+  'UNIT_SERVICES_RESUMED',
+  'INVITE_EMAIL_SENT',
+  'SITE_CREATE',
+  'SITE_UPDATE',
+  'SITE_SUSPENDED',
+  'SITE_ACTIVE',
+  'SITE_ARCHIVED',
+  'SITE_DELETED',
+  'MEMBER_LINK',
+  'TEAM_CREATE',
+  'TEAM_UPDATE',
+  'TEAM_ENABLE',
+  'TEAM_DISABLE',
+  'TEAM_DELETE',
+  'MACHINE_CREATE',
+  'MACHINE_UPDATE',
+  'MACHINE_NEW_KEY',
+  'GATE_TEST_OPEN',
+  'ADMIN_VIEW_MODE',
+  'UNIT_CREATE',
+  'UNIT_UPDATE',
+  'UNIT_LINK_OWNER',
+  'TENANT_ADD',
+  'TENANCY_CONFIRM',
+  'TENANCY_REJECT',
+  'TENANCY_END',
+  'TENANCY_REACTIVATE',
+  'MAINTENANCE_PAID',
+  'MAINTENANCE_UNPAID',
+  'OWNER_INVITE_LINK_CREATED',
+  'OWNER_SIGNUP_ACCEPTED',
+  'OWNER_SIGNUP_REJECTED',
+  'VEHICLE_BLOCK',
+  'VEHICLE_UNBLOCK',
+  'EMPLOYEE_ON',
+  'EMPLOYEE_OFF',
+]);
+export const UNIT_TYPES = Object.freeze([
+  'Apartment',
+  'Villa',
+  'Townhouse',
+  'Twin house',
+  'Duplex',
+  'Shop',
+  'Chalet',
+]);
+
+export const CAR_BRANDS = Object.freeze([
+  'Toyota',
+  'Hyundai',
+  'Kia',
+  'Nissan',
+  'Chevrolet',
+  'Mercedes',
+  'BMW',
+  'Fiat',
+  'Renault',
+  'Peugeot',
+  'Skoda',
+  'Chery',
+  'MG',
+  'Mitsubishi',
+  'Suzuki',
+  'Honda',
+  'Jeep',
+  'Opel',
+  'Volkswagen',
+]);
+export const CAR_COLOURS = Object.freeze(['White', 'Black', 'Grey', 'Silver', 'Blue', 'Red']);
+export const EMPLOYEE_JOBS = Object.freeze([
+  'Guard',
+  'Engineer',
+  'Driver',
+  'Gardener',
+  'Cleaner',
+  'Technician',
+]);
+
+export const AUDIT_ENTITIES = Object.freeze(['User', 'Vehicle', 'Gate', 'Site', 'Machine']);

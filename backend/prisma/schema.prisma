@@ -1,0 +1,823 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum LogAction {
+  ENTRY
+  EXIT
+  DENIED
+}
+
+enum Direction {
+  GATE_IN
+  GATE_OUT
+}
+
+enum VehicleType {
+  OWNER
+  EMPLOYEE
+}
+
+enum VehicleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AdminLevel {
+  OWNER
+  ENGINEER
+  SUPPORT
+}
+
+enum SiteStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+  DELETED
+}
+
+enum ErrorLevel {
+  CRITICAL
+  WARNING
+}
+
+enum SiteMemberRole {
+  MANAGER
+  SUPERVISOR
+  OWNER
+  TENANT
+  OFFICE
+  GUARD
+  HOUSEHOLD
+}
+
+enum VisitorKind {
+  GUEST
+  DELIVERY
+}
+
+enum RequestKind {
+  CAR_EDIT
+  CAR_REMOVE
+  MORE_CARS
+  PHONE_CHANGE
+  MORE_PEOPLE
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum HouseholdKind {
+  FAMILY
+  DRIVER
+  MAID
+}
+
+enum HouseholdStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+}
+
+enum TenancyStatus {
+  PENDING
+  ACTIVE
+  ENDED
+  REJECTED
+}
+
+model User {
+  id String @id @default(uuid())
+
+  firstName String
+  lastName  String
+  username  String  @unique
+  phone     String  @unique
+  email     String? @unique
+  password  String
+  photo     String? @db.Text
+  isActive  Boolean @default(true)
+
+  adminLevel   AdminLevel?
+  allSites     Boolean     @default(false)
+  adminPermissions Json?
+  lastActiveAt DateTime?
+
+  vehicles            Vehicle[]            @relation("VehicleOwner")
+  auditLogs           AuditLog[]
+  passwordResetTokens PasswordResetToken[]
+  memberships         Membership[]
+  adminAccess         AdminSiteAccess[]
+  ownedUnits          Unit[]
+  tenancies           Tenancy[]
+  visitorPasses       VisitorPass[]
+  requests            OwnerRequest[]
+  householdLogins     HouseholdMember[]
+  notifications       Notification[]
+  newsPosts           News[]
+  maintenancePayments MaintenancePayment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Gate {
+  id              String        @id @default(uuid())
+  gateName        String
+  gateCode        String        @unique
+  direction       Json
+  isActive        Boolean       @default(true)
+  relayEntryId    String?
+  relayExitId     String?
+  cameraStreamUrl String?       @db.Text
+  machineId       String?
+  machine         Machine?      @relation(fields: [machineId], references: [id], onDelete: SetNull)
+  siteId          String
+  site            Site          @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  accessLogs      AccessLog[]
+  cameras         Camera[]
+  visitorPasses   VisitorPass[]
+  systemErrors    SystemError[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([siteId])
+  @@index([machineId])
+  @@map("gates")
+}
+
+model Vehicle {
+  id                     String        @id @default(uuid())
+  plateLetters           String
+  plateNumbers           String
+  plateLettersNormalized String
+  plateNumbersNormalized String
+  brand                  String?
+  color                  String?
+  licenseImage           String?       @db.Text
+  licenseBackImage       String?       @db.Text
+  vehicleType            VehicleType   @default(OWNER)
+  status                 VehicleStatus @default(PENDING)
+  ownerId                String?
+  owner                  User?         @relation("VehicleOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  employeeName           String?
+  employeePhone          String?
+  employeeType           String?
+  employeeHours          String?
+  model                  String?
+  isBlocked              Boolean       @default(false)
+  isActive               Boolean       @default(true)
+  siteId                 String
+  site                   Site          @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  accessLogs             AccessLog[]
+  requests               OwnerRequest[]
+  drivers                HouseholdMember[]
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  @@unique([siteId, plateLettersNormalized, plateNumbersNormalized], map: "vehicles_site_plate_key")
+  @@index([siteId])
+  @@index([ownerId])
+  @@index([vehicleType])
+  @@index([status])
+  @@map("vehicles")
+}
+
+model AccessLog {
+  id            String    @id @default(uuid())
+  vehicleId     String?
+  vehicle       Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  plateNumber   String
+  action        LogAction
+  direction     Direction
+  reason        String?   @db.Text
+  confidence    Float?
+  imagePath     String?   @db.Text
+  gateId        String?
+  gate          Gate?     @relation(fields: [gateId], references: [id], onDelete: SetNull)
+  gateRaw       String?
+  method        String?
+  needsApproval String?
+  decision      String?
+  decidedById   String?
+  decidedAt     DateTime?
+  visitorPassId String?
+  personName    String?
+  unitCode      String?
+  siteId        String?
+  site          Site?     @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([siteId])
+  @@index([vehicleId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([gateId])
+  @@map("access_logs")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String?
+  entityId  String?
+  details   Json?
+  ip        String?
+  userAgent String?  @db.Text
+  role      String?
+  reason    String?  @db.Text
+  siteId    String?
+  site      Site?    @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+
+  @@index([siteId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model RevokedToken {
+  id        String   @id @default(uuid())
+  jti       String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model Site {
+  id        String     @id @default(uuid())
+  name      String
+  subdomain String     @unique
+  status    SiteStatus @default(ACTIVE)
+
+  memberships   Membership[]
+  adminAccess   AdminSiteAccess[]
+  gates         Gate[]
+  vehicles      Vehicle[]
+  accessLogs    AccessLog[]
+  auditLogs     AuditLog[]
+  machines      Machine[]
+  units         Unit[]
+  tenancies     Tenancy[]
+  cameras       Camera[]
+  systemErrors  SystemError[]
+  visitorPasses VisitorPass[]
+  roleRights    SiteRoleRights[]
+  customRoles   SiteCustomRole[]
+  settings      SiteSettings?
+  imports       ImportBatch[]
+  bannedPlates  BannedPlate[]
+  requests      OwnerRequest[]
+  household     HouseholdMember[]
+  notifications Notification[]
+  news          News[]
+  maintenancePayments MaintenancePayment[]
+  machineCommands MachineCommand[]
+  lights        Light[]
+  ownerInvite   OwnerInvite?
+  ownerSignups  OwnerSignup[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sites")
+}
+
+model Membership {
+  id           String          @id @default(uuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteId       String
+  site         Site            @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  role         SiteMemberRole
+  maxVehicles  Int?
+  customRoleId String?
+  customRole   SiteCustomRole? @relation(fields: [customRoleId], references: [id], onDelete: Restrict)
+  isActive     Boolean         @default(true)
+  appIdSecret  String?
+  notifyPrefs  Json?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([userId, siteId])
+  @@index([siteId])
+  @@index([customRoleId])
+  @@map("memberships")
+}
+
+model AdminSiteAccess {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, siteId])
+  @@map("admin_site_access")
+}
+
+model Machine {
+  id            String        @id @default(uuid())
+  siteId        String
+  site          Site          @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  name          String
+  deviceType    String?
+  keyHash       String        @unique
+  isActive      Boolean       @default(true)
+  lastSeenAt    DateTime?
+  cpuTemp       Float?
+  ramPct        Float?
+  diskFreePct   Float?
+  uptimeSeconds Int?
+  version       String?
+  remoteAddress String?
+  cameras       Camera[]
+  commands      MachineCommand[]
+  systemErrors  SystemError[]
+  gates         Gate[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([siteId])
+  @@map("machines")
+}
+
+model Camera {
+  id               String    @id @default(uuid())
+  siteId           String
+  site             Site      @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  machineId        String
+  machine          Machine   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  gateId           String?
+  gate             Gate?     @relation(fields: [gateId], references: [id], onDelete: SetNull)
+  key              String
+  name             String
+  streaming        Boolean   @default(false)
+  fps              Float?
+  lastPlateAt      DateTime?
+  avgReadMs        Int?
+  lowConfidencePct Float?
+  reportedAt       DateTime?
+  isEnabled        Boolean   @default(true)
+  offReason        String?   @db.Text
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([machineId, key])
+  @@index([siteId])
+  @@index([gateId])
+  @@map("cameras")
+}
+
+model SystemError {
+  id          String     @id @default(uuid())
+  siteId      String
+  site        Site       @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  machineId   String?
+  machine     Machine?   @relation(fields: [machineId], references: [id], onDelete: SetNull)
+  gateId      String?
+  gate        Gate?      @relation(fields: [gateId], references: [id], onDelete: SetNull)
+  level       ErrorLevel
+  kind        String
+  message     String     @db.Text
+  count       Int        @default(1)
+  firstSeenAt DateTime   @default(now())
+  lastSeenAt  DateTime   @default(now())
+  resolvedAt  DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([siteId, resolvedAt])
+  @@index([machineId])
+  @@index([gateId])
+  @@map("system_errors")
+}
+
+model Unit {
+  id             String        @id @default(uuid())
+  siteId         String
+  site           Site          @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  code           String
+  type           String?
+  ownerId        String?
+  visitorsPaused Boolean       @default(false)
+  pauseReason    String?       @db.Text
+  pausedAt       DateTime?
+  pausedById     String?
+  householdExtra Json?
+  owner          User?         @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  tenancies      Tenancy[]
+  visitorPasses  VisitorPass[]
+  household      HouseholdMember[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([siteId, code], map: "units_site_code_key")
+  @@index([ownerId])
+  @@map("units")
+}
+
+model Tenancy {
+  id              String        @id @default(uuid())
+  siteId          String
+  site            Site          @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  unitId          String
+  unit            Unit          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  tenantId        String
+  tenant          User          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  status          TenancyStatus @default(PENDING)
+  ownerApprovedAt DateTime?
+  confirmedAt     DateTime?
+  confirmedById   String?
+  endedAt         DateTime?
+  endedById       String?
+  reason          String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([siteId, status])
+  @@index([unitId])
+  @@index([tenantId])
+  @@map("tenancies")
+}
+
+model VisitorPass {
+  id            String      @id @default(uuid())
+  siteId        String
+  site          Site        @relation(fields: [siteId], references: [id], onDelete: Restrict)
+  unitId        String
+  unit          Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  invitedById   String
+  invitedBy     User        @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+  kind          VisitorKind @default(GUEST)
+  visitorName   String
+  visitorPhone  String?
+  code          String      @unique
+  day           String      @db.Char(10)
+  slot          Int
+  validUntil    DateTime
+  arrivedAt     DateTime?
+  arrivedGateId String?
+  arrivedGate   Gate?       @relation(fields: [arrivedGateId], references: [id], onDelete: SetNull)
+  leftAt        DateTime?
+  plateNumber   String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([unitId, day, slot], map: "visitor_passes_unit_day_slot_key")
+  @@index([siteId, day])
+  @@index([invitedById])
+  @@index([arrivedGateId])
+  @@map("visitor_passes")
+}
+
+model SiteRoleRights {
+  siteId      String
+  site        Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  role        SiteMemberRole
+  permissions Json
+  menuHidden  Json
+  scopes      Json
+  updatedById String?
+  updatedAt   DateTime       @updatedAt
+
+  @@id([siteId, role])
+  @@map("site_role_rights")
+}
+
+model SiteCustomRole {
+  id          String         @id @default(uuid())
+  siteId      String
+  site        Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  name        String         @db.VarChar(40)
+  baseRole    SiteMemberRole
+  permissions Json?
+  menuHidden  Json?
+  scopes      Json?
+  members     Membership[]
+  updatedById String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([siteId, name])
+  @@map("site_custom_roles")
+}
+
+model BannedPlate {
+  id                     String   @id @default(uuid())
+  siteId                 String
+  site                   Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  plateLetters           String
+  plateNumbers           String
+  plateLettersNormalized String
+  plateNumbersNormalized String
+  reason                 String   @db.Text
+  createdById            String?
+  createdAt              DateTime @default(now())
+
+  @@unique([siteId, plateLettersNormalized, plateNumbersNormalized], map: "banned_plates_site_plate_key")
+  @@map("banned_plates")
+}
+
+model OwnerRequest {
+  id           String        @id @default(uuid())
+  siteId       String
+  site         Site          @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         RequestKind
+  vehicleId    String?
+  vehicle      Vehicle?      @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  details      Json?
+  note         String?       @db.Text
+  status       RequestStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([siteId, status])
+  @@index([userId])
+  @@index([vehicleId])
+  @@map("owner_requests")
+}
+
+model HouseholdMember {
+  id           String          @id @default(uuid())
+  siteId       String
+  site         Site            @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  unitId       String
+  unit         Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  kind         HouseholdKind
+  fullName     String
+  relation     String?
+  phone        String
+  email        String?
+  isChild      Boolean         @default(false)
+  idFront      String          @db.Text
+  idBack       String?         @db.Text
+  canInvite    Boolean         @default(false)
+  vehicleId    String?
+  vehicle      Vehicle?        @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  userId       String?
+  user         User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status       HouseholdStatus @default(PENDING)
+  validUntil   DateTime?
+  addedById    String
+  approvedById String?
+  approvedAt   DateTime?
+  rejectReason String?         @db.Text
+  pausedAt     DateTime?
+  pausedById   String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([siteId, status])
+  @@index([unitId])
+  @@index([vehicleId])
+  @@index([userId])
+  @@map("household_members")
+}
+
+model BackupRun {
+  id         String    @id @default(uuid())
+  startedAt  DateTime
+  finishedAt DateTime?
+  ok         Boolean   @default(false)
+  file       String?
+  sizeBytes  Int?
+  tables     Int?
+  rows       Int?
+  error      String?   @db.Text
+
+  @@index([startedAt])
+  @@map("backup_runs")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+model SiteSettings {
+  siteId        String   @id
+  site          Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  rules         Json?
+  gateRules     Json?
+  notifications Json?
+  lists         Json?
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model ImportBatch {
+  id         String    @id @default(uuid())
+  siteId     String
+  site       Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  userId     String?
+  userName   String?
+  fileName   String
+  added      Int
+  skipped    Int
+  errors     Int
+  created    Json
+  report     Json
+  undoneAt   DateTime?
+  undoneById String?
+  createdAt  DateTime  @default(now())
+
+  @@index([siteId, createdAt])
+  @@map("import_batches")
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  siteId    String
+  site      Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  text      String    @db.Text
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, siteId, createdAt])
+  @@index([siteId])
+  @@map("notifications")
+}
+
+model News {
+  id        String   @id @default(uuid())
+  siteId    String?
+  site      Site?    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  title     String
+  body      String   @db.Text
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([siteId, createdAt])
+  @@index([authorId])
+  @@map("news")
+}
+
+enum MachineCommandKind {
+  REBOOT
+  RESTART_SERVICE
+  UPDATE
+  GET_LOGS
+  TEST_CAMERA
+}
+
+enum MachineCommandStatus {
+  QUEUED
+  SENT
+  DONE
+  FAILED
+}
+
+model MachineCommand {
+  id            String               @id @default(uuid())
+  siteId        String
+  site          Site                 @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  machineId     String
+  machine       Machine              @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  kind          MachineCommandKind
+  status        MachineCommandStatus @default(QUEUED)
+  payload       Json?
+  reason        String?              @db.Text
+  requestedById String?
+  output        String?              @db.Text
+  createdAt     DateTime             @default(now())
+  sentAt        DateTime?
+  doneAt        DateTime?
+
+  @@index([machineId, status])
+  @@index([siteId])
+  @@map("machine_commands")
+}
+
+model MaintenancePayment {
+  id           String   @id @default(uuid())
+  siteId       String
+  site         Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  ownerId      String
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  month        String   @db.Char(7)
+  amount       Decimal? @db.Decimal(12, 2)
+  note         String?  @db.Text
+  recordedById String?
+  paidAt       DateTime @default(now())
+
+  @@unique([siteId, ownerId, month], map: "maintenance_payments_site_owner_month_key")
+  @@index([siteId, month])
+  @@index([ownerId])
+  @@map("maintenance_payments")
+}
+
+model Light {
+  id        String        @id @default(uuid())
+  siteId    String
+  site      Site          @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  name      String
+  area      String
+  // Shelly cloud device id. Null = removed, the row stays for its energy history.
+  deviceId  String?
+  channel   Int           @default(0)
+  isOn      Boolean       @default(false)
+  online    Boolean       @default(true)
+  watts     Float?
+  // Last value of the device's own energy counter. Null = the device does not measure.
+  energyWh  Float?
+  readAt    DateTime?
+  // On/off times saved on the device: { on, off, jobs: [{ id, timespec }] }.
+  schedule  Json?
+  energy    LightEnergy[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([deviceId, channel], map: "lights_device_channel_key")
+  @@index([siteId])
+  @@map("lights")
+}
+
+model LightEnergy {
+  lightId String
+  light   Light    @relation(fields: [lightId], references: [id], onDelete: Cascade)
+  siteId  String
+  hour    DateTime
+  wh      Float
+
+  @@id([lightId, hour])
+  @@index([siteId, hour])
+  @@map("light_energy")
+}
+
+model OwnerInvite {
+  siteId    String   @id
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("owner_invites")
+}
+
+model OwnerSignup {
+  id          String        @id @default(uuid())
+  siteId      String
+  site        Site          @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  firstName   String
+  lastName    String
+  phone       String
+  email       String?
+  unitCode    String
+  password    String?
+  status      RequestStatus @default(PENDING)
+  reason      String?       @db.Text
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([siteId, status])
+  @@map("owner_signups")
+}
